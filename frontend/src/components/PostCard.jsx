@@ -1,11 +1,11 @@
 import "./PostCard.css";
 
-function PostCard({ title, date, excerpt }) {
+function PostCard({ title, date, content }) {
   return (
     <div className="post-card">
       <h2 className="post-title">{title}</h2>
       <p className="post-date">{date}</p>
-      <p className="post-excerpt">{excerpt}</p>
+      <p className="post-excerpt">{content}</p>
       <div className="post-actions">
         <a href="#" className="post-read-more">
           Read more
@@ -22,3 +22,4 @@ function PostCard({ title, date, excerpt }) {
 }
 
 export default PostCard;
+
