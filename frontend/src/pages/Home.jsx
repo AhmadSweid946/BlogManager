@@ -1,3 +1,5 @@
+import PostCard from "../components/PostCard";
+
 function Home() {
   return (
     <div className="container">
@@ -10,6 +12,11 @@ function Home() {
           + New post
         </a>
       </div>
+      <PostCard
+        title="My First Post"
+        date="January 1, 2023"
+        excerpt="This is the excerpt for my first post..."
+      />
     </div>
   );
 }
