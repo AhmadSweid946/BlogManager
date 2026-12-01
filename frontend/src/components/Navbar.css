@@ -1,0 +1,25 @@
+nav {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 20px;
+  background-color: rgb(216, 216, 216);
+  color: black;
+}
+
+.nav-links {
+  display: flex;
+  gap: 15px;
+  flex-direction: row;
+  font-size: 20px;
+  font-weight: bold;
+}
+.nav-links a {
+  text-decoration: none;
+  color: black;
+}
+.nav-links a:hover {
+  text-decoration: underline;
+  color: black;
+}
