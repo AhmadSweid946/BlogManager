@@ -1,12 +1,27 @@
 import { useState } from "react";
 import "../index.css";
+import { useNavigate } from "react-router-dom";
+
 function Compose() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log(title, content);
+    try {
+      const res = await fetch("http://localhost:3000/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, content }),
+      });
+      console.log("res.status", res.status);
+      if (res.ok) {
+        navigate("/");
+      }
+    } catch (error) {
+      console.error("Error submitting post:", error);
+    }
   };
 
   return (
@@ -40,7 +55,7 @@ function Compose() {
         <button type="submit" className="btn-primary">
           Publish Post
         </button>
-        <button type="button" className="btn-secondary">
+        <button type="button" onClick={() => navigate("/")}  className="btn-secondary">
           Cancel
         </button>
       </form>
