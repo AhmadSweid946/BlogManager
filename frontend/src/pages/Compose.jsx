@@ -5,10 +5,18 @@ import { useNavigate } from "react-router-dom";
 function Compose() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [errors, setErrors] = useState("");
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (title.trim() === "" || content.trim() === "") {
+      setErrors("Title and content are required");
+      console.error("Title and content are required");
+
+      return;
+    }
+    setErrors("");
     try {
       const res = await fetch("http://localhost:3000/posts", {
         method: "POST",
@@ -18,9 +26,12 @@ function Compose() {
       console.log("res.status", res.status);
       if (res.ok) {
         navigate("/");
+      } else {
+        setErrors("Failed to submit post, please try again.");
       }
     } catch (error) {
       console.error("Error submitting post:", error);
+      setErrors("Cannot reach the server.");
     }
   };
 
@@ -52,10 +63,15 @@ function Compose() {
             required
           ></textarea>
         </div>
+        {errors && <p className="form-error">{errors}</p>}
         <button type="submit" className="btn-primary">
           Publish Post
         </button>
-        <button type="button" onClick={() => navigate("/")}  className="btn-secondary">
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="btn-secondary"
+        >
           Cancel
         </button>
       </form>
