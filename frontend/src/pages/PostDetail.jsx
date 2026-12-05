@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import "../components/PostCard.css";
 
 function PostDetail() {
   const { id } = useParams();
   const [post, setPost] = useState(null);
   const [error, setError] = useState("");
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetch(`http://localhost:3000/posts/${id}`)
@@ -44,6 +45,14 @@ function PostDetail() {
 
   return (
     <div className="container">
+      <button
+        type="button"
+        onClick={() => navigate("/")}
+        className="btn-secondary"
+        style={{ marginBottom: "1rem" }}
+      >
+        ← Back
+      </button>
       <div className="post-card">
         <h2 className="post-title">{post.title}</h2>
         <p className="post-date">{date}</p>
@@ -51,8 +60,8 @@ function PostDetail() {
           {post.content}
         </p>
         <div className="post-actions">
-          <Link to="/" className="post-read-more">
-            ← Back to posts
+          <Link to={`/posts/${post.id}/edit`} className="post-edit">
+            Edit
           </Link>
         </div>
       </div>
