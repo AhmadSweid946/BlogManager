@@ -57,6 +57,7 @@ function Home() {
             content={content}
             date={date}
             onDelete={() => handleDelete(post.id)}
+            id={post.id}
           />
         );
       })}

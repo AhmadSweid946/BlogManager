@@ -1,18 +1,19 @@
 import "./PostCard.css";
+import { Link } from "react-router-dom";
 
-function PostCard({ title, date, content, onDelete }) {
+function PostCard({ title, date, content, onDelete , id }) {
   return (
     <div className="post-card">
       <h2 className="post-title">{title}</h2>
       <p className="post-date">{date}</p>
       <p className="post-excerpt">{content}</p>
       <div className="post-actions">
-        <a href="#" className="post-read-more">
+        <Link to={`/posts/${id}`} className="post-read-more">
           Read more
-        </a>
-        <a href="#" className="post-edit">
+        </Link>
+        <Link to={`/posts/${id}/edit`} className="post-edit">
           Edit
-        </a>
+        </Link>
         <button type="button" onClick={onDelete} className="post-delete">
           Delete
         </button>
