@@ -1,12 +1,15 @@
 import { useState } from "react";
 import "../index.css";
 import { useNavigate } from "react-router-dom";
+import { API_URL, adminHeaders } from "../api.js";
+import { useAuth } from "../auth.jsx";
 
 function Compose() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [errors, setErrors] = useState("");
   const navigate = useNavigate();
+  const { logout } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -18,20 +21,27 @@ function Compose() {
     }
     setErrors("");
     try {
-      const res = await fetch("http://localhost:3000/posts", {
+      const res = await fetch(`${API_URL}/posts`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ title, content }),
       });
-      console.log("res.status", res.status);
       if (res.ok) {
         navigate("/");
-      } else if (res.status === 400) {
-        const data = await res.json().catch(() => ({}));
-        setErrors(data.error || "Title and content are required");
-      } else {
-        setErrors("Failed to submit post, please try again.");
+        return;
       }
+      if (res.status === 401) {
+        logout();
+        navigate("/login", {
+          state: {
+            from: "/compose",
+            message: "Your password is wrong or has changed. Please log in again.",
+          },
+        });
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      setErrors(data.error || "Failed to submit post, please try again.");
     } catch (error) {
       console.error("Error submitting post:", error);
       setErrors("Cannot reach the server.");

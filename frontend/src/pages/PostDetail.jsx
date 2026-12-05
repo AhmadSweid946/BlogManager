@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import "../components/PostCard.css";
+import { API_URL } from "../api.js";
+import { useAuth } from "../auth.jsx";
 
 function PostDetail() {
   const { id } = useParams();
   const [post, setPost] = useState(null);
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const { isAdmin } = useAuth();
 
   useEffect(() => {
-    fetch(`http://localhost:3000/posts/${id}`)
+    fetch(`${API_URL}/posts/${id}`)
       .then((res) => {
         if (res.status === 404) throw new Error("Post not found");
         if (!res.ok) throw new Error("Failed to load post, please try again.");
@@ -65,11 +68,13 @@ function PostDetail() {
         <p className="post-excerpt" style={{ whiteSpace: "pre-wrap" }}>
           {post.content}
         </p>
-        <div className="post-actions">
-          <Link to={`/posts/${post.id}/edit`} className="post-edit">
-            Edit
-          </Link>
-        </div>
+        {isAdmin && (
+          <div className="post-actions">
+            <Link to={`/posts/${post.id}/edit`} className="post-edit">
+              Edit
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );

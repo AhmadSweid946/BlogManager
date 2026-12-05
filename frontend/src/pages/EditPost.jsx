@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import "../index.css";
 import { useNavigate, useParams } from "react-router-dom";
+import { API_URL, adminHeaders } from "../api.js";
+import { useAuth } from "../auth.jsx";
 
 function EditPost() {
+  const { logout } = useAuth();
   const { id } = useParams();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -12,7 +15,7 @@ function EditPost() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetch(`http://localhost:3000/posts/${id}`)
+    fetch(`${API_URL}/posts/${id}`)
       .then((res) => {
         if (res.status === 404) throw new Error("Post not found");
         if (!res.ok) throw new Error("Failed to load post, please try again.");
@@ -39,21 +42,31 @@ function EditPost() {
     }
     setErrors("");
     try {
-      const res = await fetch(`http://localhost:3000/posts/${id}`, {
+      const res = await fetch(`${API_URL}/posts/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ title, content }),
       });
       if (res.ok) {
         navigate("/");
-      } else if (res.status === 404) {
-        setErrors("This post no longer exists.");
-      } else if (res.status === 400) {
-        const data = await res.json().catch(() => ({}));
-        setErrors(data.error || "Title and content are required");
-      } else {
-        setErrors("Failed to update post, please try again.");
+        return;
       }
+      if (res.status === 401) {
+        logout();
+        navigate("/login", {
+          state: {
+            from: `/posts/${id}/edit`,
+            message: "Your password is wrong or has changed. Please log in again.",
+          },
+        });
+        return;
+      }
+      if (res.status === 404) {
+        setErrors("This post no longer exists.");
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      setErrors(data.error || "Failed to update post, please try again.");
     } catch (error) {
       console.error("Error updating post:", error);
       setErrors("Cannot reach the server.");

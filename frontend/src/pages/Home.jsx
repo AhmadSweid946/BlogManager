@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import PostCard from "../components/PostCard";
+import { API_URL, adminHeaders } from "../api.js";
+import { useAuth } from "../auth.jsx";
 
 function Home() {
+  const { isAdmin, logout } = useAuth();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("http://localhost:3000/posts")
+    fetch(`${API_URL}/posts`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to load posts, please try again.");
         return res.json();
@@ -27,17 +30,22 @@ function Home() {
     if (!window.confirm("Delete this post?")) return;
     setError("");
     try {
-      const res = await fetch(`http://localhost:3000/posts/${id}`, {
+      const res = await fetch(`${API_URL}/posts/${id}`, {
         method: "DELETE",
+        headers: adminHeaders(),
       });
       if (res.ok) {
         setPosts(posts.filter((post) => post.id !== id));
+      } else if (res.status === 401) {
+        logout();
+        setError("Your password is wrong or has changed. Please log in again.");
       } else if (res.status === 404) {
         // Already gone (e.g. deleted in another tab): drop it from the list.
         setPosts(posts.filter((post) => post.id !== id));
         setError("That post was already deleted.");
       } else {
-        setError("Failed to delete post, please try again.");
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Failed to delete post, please try again.");
       }
     } catch (error) {
       console.error("Error deleting post:", error);
@@ -52,9 +60,11 @@ function Home() {
           <h2>Latest posts</h2>
           <p className="subtitle">Thoughts on learning to code</p>
         </div>
-        <Link to="/compose" className="btn-primary">
-          + New post
-        </Link>
+        {isAdmin && (
+          <Link to="/compose" className="btn-primary">
+            + New post
+          </Link>
+        )}
       </div>
 
       {error && <p className="form-error">{error}</p>}
@@ -83,6 +93,7 @@ function Home() {
             date={date}
             onDelete={() => handleDelete(post.id)}
             id={post.id}
+            isAdmin={isAdmin}
           />
         );
       })}

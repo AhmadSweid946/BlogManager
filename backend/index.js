@@ -1,11 +1,79 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import crypto from "crypto";
 import pool from "./db.js";
 
 const app = express();
-app.use(cors());
+
+// Hosts like Render sit behind a proxy; this makes req.ip the real visitor IP.
+app.set("trust proxy", 1);
+
+// When FRONTEND_URL is set (in production), only that site may call the API
+// from a browser. Locally, any origin is allowed.
+app.use(
+  cors(process.env.FRONTEND_URL ? { origin: process.env.FRONTEND_URL } : {}),
+);
 app.use(express.json());
+
+// ---- Admin password ----
+// Creating, editing and deleting posts needs the ADMIN_PASSWORD from .env,
+// sent as "Authorization: Bearer <password>". Reading posts is public.
+
+const MAX_FAILED_ATTEMPTS = 10;
+const LOCKOUT_MS = 15 * 60 * 1000;
+const failedAttempts = new Map(); // ip -> { count, firstAt }
+
+const isLockedOut = (ip) => {
+  const entry = failedAttempts.get(ip);
+  if (!entry) return false;
+  if (Date.now() - entry.firstAt > LOCKOUT_MS) {
+    failedAttempts.delete(ip);
+    return false;
+  }
+  return entry.count >= MAX_FAILED_ATTEMPTS;
+};
+
+const recordFailure = (ip) => {
+  const entry = failedAttempts.get(ip);
+  if (!entry || Date.now() - entry.firstAt > LOCKOUT_MS) {
+    failedAttempts.set(ip, { count: 1, firstAt: Date.now() });
+  } else {
+    entry.count += 1;
+  }
+};
+
+// Compares in constant time so the password can't be guessed from timing.
+const passwordMatches = (given) => {
+  const expected = process.env.ADMIN_PASSWORD;
+  if (!expected || typeof given !== "string") return false;
+  const a = crypto.createHash("sha256").update(given).digest();
+  const b = crypto.createHash("sha256").update(expected).digest();
+  return crypto.timingSafeEqual(a, b);
+};
+
+const requireAdmin = (req, res, next) => {
+  if (!process.env.ADMIN_PASSWORD) {
+    console.error("ADMIN_PASSWORD is not set: refusing to change posts.");
+    res.status(503).json({ error: "Editing is disabled on this server" });
+    return;
+  }
+  if (isLockedOut(req.ip)) {
+    res
+      .status(429)
+      .json({ error: "Too many wrong passwords. Try again in 15 minutes." });
+    return;
+  }
+  const header = req.get("Authorization") ?? "";
+  const given = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (!passwordMatches(given)) {
+    recordFailure(req.ip);
+    res.status(401).json({ error: "Wrong password" });
+    return;
+  }
+  failedAttempts.delete(req.ip);
+  next();
+};
 
 // True if the id is a positive whole number (the only kind of id a post can have).
 const isValidId = (id) => /^\d+$/.test(id) && Number(id) > 0;
@@ -24,6 +92,11 @@ const validatePost = (body) => {
 
 app.get("/", (req, res) => {
   res.send("Hello from backend");
+});
+
+// Lets the frontend check a password before showing the editing buttons.
+app.post("/login", requireAdmin, (req, res) => {
+  res.json({ ok: true });
 });
 
 app.get("/posts", async (req, res) => {
@@ -57,7 +130,7 @@ app.get("/posts/:id", async (req, res) => {
   }
 });
 
-app.post("/posts", async (req, res) => {
+app.post("/posts", requireAdmin, async (req, res) => {
   const error = validatePost(req.body);
   if (error) {
     res.status(400).json({ error });
@@ -76,7 +149,7 @@ app.post("/posts", async (req, res) => {
   }
 });
 
-app.put("/posts/:id", async (req, res) => {
+app.put("/posts/:id", requireAdmin, async (req, res) => {
   const { id } = req.params;
   if (!isValidId(id)) {
     res.status(404).json({ error: "Post not found" });
@@ -107,7 +180,7 @@ app.put("/posts/:id", async (req, res) => {
   }
 });
 
-app.delete("/posts/:id", async (req, res) => {
+app.delete("/posts/:id", requireAdmin, async (req, res) => {
   const { id } = req.params;
   if (!isValidId(id)) {
     res.status(404).json({ error: "Post not found" });
