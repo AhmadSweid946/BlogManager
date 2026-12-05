@@ -1,6 +1,6 @@
 import "./PostCard.css";
 
-function PostCard({ title, date, content }) {
+function PostCard({ title, date, content, onDelete }) {
   return (
     <div className="post-card">
       <h2 className="post-title">{title}</h2>
@@ -13,7 +13,7 @@ function PostCard({ title, date, content }) {
         <a href="#" className="post-edit">
           Edit
         </a>
-        <button type="button" className="post-delete">
+        <button type="button" onClick={onDelete} className="post-delete">
           Delete
         </button>
       </div>

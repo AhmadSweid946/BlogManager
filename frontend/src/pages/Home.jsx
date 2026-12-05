@@ -11,6 +11,21 @@ function Home() {
       .then((data) => setPosts(data));
   }, []);
 
+  const handleDelete = async (id) => {
+    if (!window.confirm("Delete this post?")) return;
+    try {
+      const res = await fetch(`http://localhost:3000/posts/${id}`, {
+        method: "DELETE",
+      });
+      console.log("delete status", res.status);
+      if (res.ok) {
+        setPosts(posts.filter((post) => post.id !== id));
+      }
+    } catch (error) {
+      console.error("Error deleting post:", error);
+    }
+  };
+
   return (
     <div className="container">
       <div className="home-header">
@@ -41,6 +56,7 @@ function Home() {
             title={post.title}
             content={content}
             date={date}
+            onDelete={() => handleDelete(post.id)}
           />
         );
       })}
