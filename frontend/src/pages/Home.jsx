@@ -4,25 +4,44 @@ import PostCard from "../components/PostCard";
 
 function Home() {
   const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetch("http://localhost:3000/posts")
-      .then((res) => res.json())
-      .then((data) => setPosts(data));
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load posts, please try again.");
+        return res.json();
+      })
+      .then((data) => setPosts(data))
+      .catch((err) => {
+        console.error("Error loading posts:", err);
+        setError(
+          err instanceof TypeError ? "Cannot reach the server." : err.message,
+        );
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this post?")) return;
+    setError("");
     try {
       const res = await fetch(`http://localhost:3000/posts/${id}`, {
         method: "DELETE",
       });
-      console.log("delete status", res.status);
       if (res.ok) {
         setPosts(posts.filter((post) => post.id !== id));
+      } else if (res.status === 404) {
+        // Already gone (e.g. deleted in another tab): drop it from the list.
+        setPosts(posts.filter((post) => post.id !== id));
+        setError("That post was already deleted.");
+      } else {
+        setError("Failed to delete post, please try again.");
       }
     } catch (error) {
       console.error("Error deleting post:", error);
+      setError("Cannot reach the server.");
     }
   };
 
@@ -37,6 +56,12 @@ function Home() {
           + New post
         </Link>
       </div>
+
+      {error && <p className="form-error">{error}</p>}
+      {loading && <p className="subtitle">Loading posts...</p>}
+      {!loading && !error && posts.length === 0 && (
+        <p className="subtitle">No posts yet. Write the first one!</p>
+      )}
 
       {posts.map((post) => {
         const date = new Date(post.created_at).toLocaleDateString("en-US", {

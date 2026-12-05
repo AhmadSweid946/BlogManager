@@ -7,19 +7,28 @@ function EditPost() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [errors, setErrors] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
     fetch(`http://localhost:3000/posts/${id}`)
       .then((res) => {
-        if (!res.ok) throw new Error("Post not found");
+        if (res.status === 404) throw new Error("Post not found");
+        if (!res.ok) throw new Error("Failed to load post, please try again.");
         return res.json();
       })
       .then((data) => {
         setTitle(data.title);
         setContent(data.content);
       })
-      .catch((err) => setErrors(err.message));
+      .catch((err) => {
+        console.error("Error loading post:", err);
+        setLoadError(
+          err instanceof TypeError ? "Cannot reach the server." : err.message,
+        );
+      })
+      .finally(() => setLoading(false));
   }, [id]);
 
   const handleSubmit = async (e) => {
@@ -37,6 +46,11 @@ function EditPost() {
       });
       if (res.ok) {
         navigate("/");
+      } else if (res.status === 404) {
+        setErrors("This post no longer exists.");
+      } else if (res.status === 400) {
+        const data = await res.json().catch(() => ({}));
+        setErrors(data.error || "Title and content are required");
       } else {
         setErrors("Failed to update post, please try again.");
       }
@@ -45,6 +59,30 @@ function EditPost() {
       setErrors("Cannot reach the server.");
     }
   };
+
+  if (loading) {
+    return (
+      <div className="container">
+        <p className="subtitle">Loading post...</p>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="container">
+        <h2>Edit post</h2>
+        <p className="form-error">{loadError}</p>
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="btn-secondary"
+        >
+          ← Back
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="container">

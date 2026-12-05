@@ -26,6 +26,9 @@ function Compose() {
       console.log("res.status", res.status);
       if (res.ok) {
         navigate("/");
+      } else if (res.status === 400) {
+        const data = await res.json().catch(() => ({}));
+        setErrors(data.error || "Title and content are required");
       } else {
         setErrors("Failed to submit post, please try again.");
       }

@@ -11,17 +11,23 @@ function PostDetail() {
   useEffect(() => {
     fetch(`http://localhost:3000/posts/${id}`)
       .then((res) => {
-        if (!res.ok) throw new Error("Post not found");
+        if (res.status === 404) throw new Error("Post not found");
+        if (!res.ok) throw new Error("Failed to load post, please try again.");
         return res.json();
       })
       .then((data) => setPost(data))
-      .catch((err) => setError(err.message));
+      .catch((err) => {
+        console.error("Error loading post:", err);
+        setError(
+          err instanceof TypeError ? "Cannot reach the server." : err.message,
+        );
+      });
   }, [id]);
 
   if (error) {
     return (
       <div className="container">
-        <p>{error}</p>
+        <p className="form-error">{error}</p>
         <Link to="/" className="post-read-more">
           ← Back to posts
         </Link>
